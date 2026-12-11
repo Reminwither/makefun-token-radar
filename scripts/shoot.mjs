@@ -20,7 +20,8 @@ const shotsDir = join(root, 'screenshots');
 const boardFile = join(outDir, 'board.json');
 const pageUrl = pathToFileURL(join(outDir, 'dashboard', 'index.html')).href;
 const MAX_BYTES = 512 * 1024;
-const QUALITIES = [82, 76, 70, 64, 56];
+const TARGET_BYTES = 350_000;
+const QUALITIES = [92, 88, 84, 80, 76, 72, 68, 64];
 
 const POLICY = '/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt';
 let executablePath = process.env.CHROME_PATH ?? '/opt/meta-chromium/chrome';
@@ -48,7 +49,7 @@ if (!top) {
 const views = [
   { name: '1-board.jpg', url: pageUrl },
   { name: '2-detail.jpg', url: `${pageUrl}?slug=${encodeURIComponent(top.slug)}` },
-  { name: '3-filtered.jpg', url: `${pageUrl}?category=${encodeURIComponent(process.env.SHOT_CATEGORY ?? 'Dexs')}` },
+  { name: '3-filtered.jpg', url: `${pageUrl}?watchlist=1&sort=multiple` },
 ];
 
 const browser = await chromium.launch({ executablePath, headless: true, args });
@@ -63,7 +64,7 @@ for (const view of views) {
   let quality = QUALITIES[0];
   for (const q of QUALITIES) {
     const buf = await page.screenshot({ type: 'jpeg', quality: q, fullPage: false });
-    if (buf.length <= MAX_BYTES) { bytes = buf; quality = q; break; }
+    if (buf.length <= TARGET_BYTES) { bytes = buf; quality = q; break; }
     if (q === QUALITIES[QUALITIES.length - 1]) { bytes = buf; quality = q; }
   }
   const target = join(shotsDir, view.name);

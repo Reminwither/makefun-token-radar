@@ -1,11 +1,15 @@
 // A working token-radar-01 entry (Node 22, standard library only).
 //
 // The program reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>), sets aside the
-// wrapped, staked and bridged products, exchange fronts and versioned duplicates that the snapshot's own
-// watchlist rule excludes, scores every genuine pre-token protocol that remains with the model in
-// lib/model.ts, writes the ranked board to /output/board.json, and
+// wrapped, staked and bridged products, exchange fronts, versioned duplicates and cross-chain bridge
+// fronts that the snapshot's own watchlist rule excludes, scores every genuine pre-token protocol that
+// remains with peer-multiple-v3 in lib/model.ts, writes the ranked board to /output/board.json, and
 // copies this repository's dashboard/ and screenshots/ to /output. Last, it writes /output/dossier.json,
 // the summary the judge reads, with the vendored make.fun library.
+//
+// v3 values each protocol at TVL times a winsorised, log-shrunk peer multiple, a tokenisation-propensity
+// discount, damped 7-day momentum, smooth maturity and log-scaled breadth. Traded tokens are peers only,
+// never rows, and every farm plan carries a chain-tier gas estimate and a computed season total.
 //
 // The dashboard is a static page, no framework and no network: dashboard/index.html, dashboard/app.css
 // and dashboard/app.js read /output/data.js, which this program writes from the same board. A starting
@@ -54,8 +58,13 @@ if (issue !== null) {
 process.stdout.write(
   `token radar: validation passed — ${board.length} rows, ranks 1..${board.length}, ` +
     `${radar.stats.watchlist_covered}/${radar.stats.watchlist_size} watchlist slugs covered, ` +
-    `implied values strictly decreasing, every farm plan 5 steps of 20..600 characters\n`,
+    `implied values strictly decreasing, every farm plan 5 steps of 20..600 characters with a computed cost and time\n`,
 );
+const top3 = board.slice(0, 3).map((r) => `#${r.rank} ${r.name} ($${r.implied_value_usd.toLocaleString('en-US')})`).join(', ');
+const excluded = radar.methodology.exclusions
+  .filter((e) => e.label !== 'ranked')
+  .reduce((sum, e) => sum + e.count, 0);
+process.stdout.write(`token radar: top 3 — ${top3}; ${excluded} protocols set aside or used as peers only\n`);
 
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
